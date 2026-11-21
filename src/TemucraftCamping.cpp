@@ -56,7 +56,8 @@ namespace
         char const* name;
     };
 
-    std::array<Feature, 10> const FEATURES = { {
+    // item, object and spell are set from Temucraft.Camping.FeatureItemFirst / FeatureObjectFirst / FeatureSpellFirst
+    std::array<Feature, 10> FEATURES = { {
         { 601670, 601690, 0,     "Camp Tent" },
         { 601671, 601691, 95021, "Sharpening Wheel" },
         { 601672, 601692, 95022, "Incense Candle" },
@@ -70,18 +71,7 @@ namespace
     } };
 
     // The engineer's Vendor Bot: a creature (buys anything, repairs) instead of an object, one per campfire
-    constexpr uint32 VENDOR_BOT_ITEM = 601680;
-    constexpr uint32 VENDOR_BOT_CREATURE = 601699;
-
-    constexpr uint32 TIER2_ITEM = 602020; // + feature index
-    constexpr uint32 TIER3_ITEM = 602030;
-    constexpr uint32 STURDY_CAMPFIRE_ITEM = 602040;
-    constexpr uint32 GRAND_CAMPFIRE_ITEM = 602041;
-    constexpr uint32 STURDY_CAMPFIRE_OBJECT = 602060;
-    constexpr uint32 GRAND_CAMPFIRE_OBJECT = 602061;
-    constexpr uint32 GROWER_ITEM = 602042;   // 6 of them: herb planter x3, ore extractor x3
-    constexpr uint32 GROWER_OBJECT = 602062;
-    constexpr uint32 GROWER_COUNT = 6;
+    constexpr uint32 GROWER_COUNT = 6; // herb planter x3, ore extractor x3
 
     struct CampSettings
     {
@@ -89,6 +79,25 @@ namespace
         uint32 maxFeatures = 3;
         uint32 featureDuration = 1800;
         uint32 growerTime = 600;
+        uint32 sturdyCapacity = 5;
+        uint32 grandCapacity = 10;
+        uint32 restMs = 60000;
+        float benefitRange = 8.0f;
+        float placeRange = 5.0f;
+        float tentRested = 0.05f;
+        float tierBonus = 0.5f;
+        float scaleLevel = 60.0f;
+        float minScale = 0.25f;
+        uint32 vendorBotItem = 601680;
+        uint32 vendorBotCreature = 601699;
+        uint32 tier2Item = 602020; // + feature index
+        uint32 tier3Item = 602030;
+        uint32 sturdyCampfireItem = 602040;
+        uint32 grandCampfireItem = 602041;
+        uint32 sturdyCampfireObject = 602060;
+        uint32 grandCampfireObject = 602061;
+        uint32 growerItem = 602042;
+        uint32 growerObject = 602062;
     } camp;
 
     std::mutex sLock;
@@ -103,10 +112,10 @@ namespace
 
     uint32 Capacity(GameObject* fire)
     {
-        if (fire->GetEntry() == GRAND_CAMPFIRE_OBJECT)
-            return std::max(camp.maxFeatures, 10u);
-        if (fire->GetEntry() == STURDY_CAMPFIRE_OBJECT)
-            return std::max(camp.maxFeatures, 5u);
+        if (fire->GetEntry() == camp.grandCampfireObject)
+            return std::max(camp.maxFeatures, camp.grandCapacity);
+        if (fire->GetEntry() == camp.sturdyCampfireObject)
+            return std::max(camp.maxFeatures, camp.sturdyCapacity);
         return camp.maxFeatures;
     }
 
@@ -133,7 +142,7 @@ namespace
         for (uint32 i = 0; i < GROWER_COUNT; ++i)
         {
             std::list<GameObject*> objects;
-            fire->GetGameObjectListWithEntryInGrid(objects, GROWER_OBJECT + i, range);
+            fire->GetGameObjectListWithEntryInGrid(objects, camp.growerObject + i, range);
             for (GameObject* go : objects)
                 if (go->isSpawned())
                     found.push_back(go);
@@ -145,7 +154,7 @@ namespace
     {
         for (size_t i = 0; i < FEATURES.size(); ++i)
         {
-            tier = FEATURES[i].item == item ? 1 : item == TIER2_ITEM + i ? 2 : item == TIER3_ITEM + i ? 3 : 0;
+            tier = FEATURES[i].item == item ? 1 : item == camp.tier2Item + i ? 2 : item == camp.tier3Item + i ? 3 : 0;
             if (tier)
                 return &FEATURES[i];
         }
@@ -166,27 +175,28 @@ namespace
     }
 
     // A camp buff doesn't stack with the class buff it copies (by first rank of the class spell)
-    std::unordered_map<uint32, std::vector<uint32>> const CLASS_BUFFS = {
-        { 95021, { 8076 } },                                // Sharpened: Strength of Earth
-        { 95022, { 1459, 23028, 61024, 61316 } },           // Incense: Arcane Intellect / Brilliance, Dalaran
-        { 95023, { 19740, 25782 } },                        // Lodestone: Blessing of Might
-        { 95024, { 19742, 25894 } },                        // Mana Well: Blessing of Wisdom
-        { 95025, { 24907 } },                               // Comfortable: Moonkin Aura
-        { 95026, { 1126, 21849 } },                         // Enchanted Melody: Mark / Gift of the Wild
-        { 95027, { 14752, 27681 } },                        // Meditative: Divine Spirit, Prayer of Spirit
-        { 95028, { 1243, 21562 } },                         // Patched Up: Power Word / Prayer of Fortitude
-        { 95029, { 20217, 25898 } },                        // Soothing Waters: Blessing of Kings
-    };
+    std::array<std::vector<uint32>, 10> const CLASS_BUFFS = { {
+        { },                                                // Camp Tent
+        { 8076 },                                           // Sharpened: Strength of Earth
+        { 1459, 23028, 61024, 61316 },                      // Incense: Arcane Intellect / Brilliance, Dalaran
+        { 19740, 25782 },                                   // Lodestone: Blessing of Might
+        { 19742, 25894 },                                   // Mana Well: Blessing of Wisdom
+        { 24907 },                                          // Comfortable: Moonkin Aura
+        { 1126, 21849 },                                    // Enchanted Melody: Mark / Gift of the Wild
+        { 14752, 27681 },                                   // Meditative: Divine Spirit, Prayer of Spirit
+        { 1243, 21562 },                                    // Patched Up: Power Word / Prayer of Fortitude
+        { 20217, 25898 },                                   // Soothing Waters: Blessing of Kings
+    } };
 
-    bool HasClassBuff(Player* player, uint32 campSpell)
+    bool HasClassBuff(Player* player, Feature const* feature)
     {
-        auto itr = CLASS_BUFFS.find(campSpell);
-        if (itr == CLASS_BUFFS.end())
+        std::vector<uint32> const& buffs = CLASS_BUFFS[feature - FEATURES.data()];
+        if (buffs.empty())
             return false;
         for (auto const& [id, application] : player->GetAppliedAuras())
         {
             uint32 first = sSpellMgr->GetFirstSpellInChain(id);
-            if (std::find(itr->second.begin(), itr->second.end(), first) != itr->second.end())
+            if (std::find(buffs.begin(), buffs.end(), first) != buffs.end())
                 return true;
         }
         return false;
@@ -194,7 +204,7 @@ namespace
 
     void Benefit(Player* player, GameObject* fire)
     {
-        for (GameObject* go : FeaturesAt(fire, 8.0f))
+        for (GameObject* go : FeaturesAt(fire, camp.benefitRange))
         {
             Feature const* feature = FeatureByObject(go->GetEntry());
             if (!feature)
@@ -202,12 +212,12 @@ namespace
             if (!feature->spell)
             {
                 // The tent: rested experience up to 5% of the level, if lower
-                float target = player->GetUInt32Value(PLAYER_NEXT_LEVEL_XP) * 0.05f * (1.0f + 0.5f * (TierOf(go) - 1));
+                float target = player->GetUInt32Value(PLAYER_NEXT_LEVEL_XP) * camp.tentRested * (1.0f + camp.tierBonus * (TierOf(go) - 1));
                 if (player->GetRestBonus() < target)
                     player->SetRestBonus(target);
                 continue;
             }
-            if (HasClassBuff(player, feature->spell))
+            if (HasClassBuff(player, feature))
                 continue;
             Aura* aura = player->GetAura(feature->spell);
             if (aura)
@@ -219,9 +229,9 @@ namespace
             // Sturdy is 50% stronger, Masterwork twice as strong.
             if (aura)
             {
-                float scale = 1.0f + 0.5f * (TierOf(go) - 1);
-                if (feature->spell != 95025 && feature->spell != 95029)
-                    scale *= std::max(0.25f, float(player->GetLevel()) / 60.0f);
+                float scale = 1.0f + camp.tierBonus * (TierOf(go) - 1);
+                if (feature->spell != FEATURES[5].spell && feature->spell != FEATURES[9].spell)
+                    scale *= std::max(camp.minScale, float(player->GetLevel()) / camp.scaleLevel);
                 for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
                     if (AuraEffect* effect = aura->GetEffect(i))
                         effect->ChangeAmount(int32(effect->GetBaseAmount() * scale));
@@ -240,9 +250,9 @@ public:
         uint8 tier = 0;
         Feature const* feature = FeatureByItem(item->GetEntry(), tier);
         uint32 entry = item->GetEntry();
-        bool vendorBot = entry == VENDOR_BOT_ITEM;
-        bool campfireKit = entry == STURDY_CAMPFIRE_ITEM || entry == GRAND_CAMPFIRE_ITEM;
-        bool grower = entry >= GROWER_ITEM && entry < GROWER_ITEM + GROWER_COUNT;
+        bool vendorBot = entry == camp.vendorBotItem;
+        bool campfireKit = entry == camp.sturdyCampfireItem || entry == camp.grandCampfireItem;
+        bool grower = entry >= camp.growerItem && entry < camp.growerItem + GROWER_COUNT;
         if (!camp.enable || (!feature && !vendorBot && !campfireKit && !grower))
             return true;
         if (player->IsInCombat())
@@ -263,7 +273,7 @@ public:
             float z = player->GetMap()->GetHeight(player->GetPhaseMask(), x, y, player->GetPositionZ() + 2.0f);
             if (z <= INVALID_HEIGHT)
                 z = player->GetPositionZ();
-            uint32 object = entry == GRAND_CAMPFIRE_ITEM ? GRAND_CAMPFIRE_OBJECT : STURDY_CAMPFIRE_OBJECT;
+            uint32 object = entry == camp.grandCampfireItem ? camp.grandCampfireObject : camp.sturdyCampfireObject;
             if (!player->SummonGameObject(object, x, y, z, angle, 0.0f, 0.0f, std::sin(angle / 2), std::cos(angle / 2),
                 camp.featureDuration, true, GO_SUMMON_TIMED_DESPAWN))
             {
@@ -272,10 +282,10 @@ public:
             }
             player->DestroyItemCount(entry, 1, true);
             Tell(player, Acore::StringFormat("You build a campfire that holds up to {} camp features.",
-                object == GRAND_CAMPFIRE_OBJECT ? std::max(camp.maxFeatures, 10u) : std::max(camp.maxFeatures, 5u)));
+                object == camp.grandCampfireObject ? std::max(camp.maxFeatures, camp.grandCapacity) : std::max(camp.maxFeatures, camp.sturdyCapacity)));
             return true;
         }
-        GameObject* fire = NearbyCampfire(player, 5.0f);
+        GameObject* fire = NearbyCampfire(player, camp.placeRange);
         if (!fire)
         {
             Tell(player, "Stand by a campfire to set this up (Basic Campfire, from Cooking, or any cooking fire).");
@@ -283,7 +293,7 @@ public:
         }
         if (vendorBot)
         {
-            if (fire->FindNearestCreature(VENDOR_BOT_CREATURE, 8.0f))
+            if (fire->FindNearestCreature(camp.vendorBotCreature, camp.benefitRange))
             {
                 Tell(player, "This campfire already has a Vendor Bot.");
                 return true;
@@ -295,7 +305,7 @@ public:
                 fire->GetPositionZ() + 2.0f);
             if (pos.GetPositionZ() <= INVALID_HEIGHT)
                 pos.m_positionZ = fire->GetPositionZ();
-            if (!fire->SummonCreature(VENDOR_BOT_CREATURE, pos, TEMPSUMMON_TIMED_DESPAWN, camp.featureDuration * IN_MILLISECONDS))
+            if (!fire->SummonCreature(camp.vendorBotCreature, pos, TEMPSUMMON_TIMED_DESPAWN, camp.featureDuration * IN_MILLISECONDS))
             {
                 Tell(player, "There's no room for it here.");
                 return true;
@@ -305,12 +315,12 @@ public:
             return true;
         }
         std::vector<GameObject*> present = FeaturesAt(fire, 4.0f);
-        uint32 object = grower ? GROWER_OBJECT + (entry - GROWER_ITEM) : feature->object;
+        uint32 object = grower ? camp.growerObject + (entry - camp.growerItem) : feature->object;
         GameObject* replaced = nullptr;
         for (GameObject* go : present)
         {
-            bool sameKind = grower ? (go->GetEntry() >= GROWER_OBJECT && go->GetEntry() < GROWER_OBJECT + GROWER_COUNT &&
-                (go->GetEntry() - GROWER_OBJECT) / 3 == (object - GROWER_OBJECT) / 3) : go->GetEntry() == object;
+            bool sameKind = grower ? (go->GetEntry() >= camp.growerObject && go->GetEntry() < camp.growerObject + GROWER_COUNT &&
+                (go->GetEntry() - camp.growerObject) / 3 == (object - camp.growerObject) / 3) : go->GetEntry() == object;
             if (!sameKind)
                 continue;
             if (grower || TierOf(go) >= tier)
@@ -399,15 +409,15 @@ public:
             rested = resting;
         }
 
-        GameObject* fire = player->IsSitState() && !player->IsInCombat() ? NearbyCampfire(player, 8.0f) : nullptr;
-        if (!fire || FeaturesAt(fire, 8.0f).empty())
+        GameObject* fire = player->IsSitState() && !player->IsInCombat() ? NearbyCampfire(player, camp.benefitRange) : nullptr;
+        if (!fire || FeaturesAt(fire, camp.benefitRange).empty())
         {
             std::lock_guard lock(sLock);
             sResting[player->GetGUID()].second = 0;
             return;
         }
         rested += 5000;
-        if (rested >= 60000)
+        if (rested >= camp.restMs)
         {
             Benefit(player, fire);
             rested = 0; // again after another minute
@@ -428,6 +438,34 @@ public:
         camp.maxFeatures = sConfigMgr->GetOption<uint32>("Temucraft.Camping.MaxFeatures", 3);
         camp.featureDuration = sConfigMgr->GetOption<uint32>("Temucraft.Camping.FeatureDuration", 1800);
         camp.growerTime = sConfigMgr->GetOption<uint32>("Temucraft.Camping.GrowerTime", 600);
+        camp.sturdyCapacity = sConfigMgr->GetOption<uint32>("Temucraft.Camping.SturdyCampfireCapacity", 5);
+        camp.grandCapacity = sConfigMgr->GetOption<uint32>("Temucraft.Camping.GrandCampfireCapacity", 10);
+        camp.restMs = sConfigMgr->GetOption<uint32>("Temucraft.Camping.RestSeconds", 60) * IN_MILLISECONDS;
+        camp.benefitRange = sConfigMgr->GetOption<float>("Temucraft.Camping.BenefitRange", 8.0f);
+        camp.placeRange = sConfigMgr->GetOption<float>("Temucraft.Camping.PlaceRange", 5.0f);
+        camp.tentRested = sConfigMgr->GetOption<float>("Temucraft.Camping.TentRestedPercent", 5.0f) / 100.0f;
+        camp.tierBonus = sConfigMgr->GetOption<float>("Temucraft.Camping.TierBonusPercent", 50.0f) / 100.0f;
+        camp.scaleLevel = std::max(1.0f, sConfigMgr->GetOption<float>("Temucraft.Camping.ScaleLevel", 60.0f));
+        camp.minScale = sConfigMgr->GetOption<float>("Temucraft.Camping.MinLevelScale", 0.25f);
+        camp.vendorBotItem = sConfigMgr->GetOption<uint32>("Temucraft.Camping.VendorBotItem", 601680);
+        camp.vendorBotCreature = sConfigMgr->GetOption<uint32>("Temucraft.Camping.VendorBotCreature", 601699);
+        camp.tier2Item = sConfigMgr->GetOption<uint32>("Temucraft.Camping.SturdyFeatureItemFirst", 602020);
+        camp.tier3Item = sConfigMgr->GetOption<uint32>("Temucraft.Camping.MasterworkFeatureItemFirst", 602030);
+        camp.sturdyCampfireItem = sConfigMgr->GetOption<uint32>("Temucraft.Camping.SturdyCampfireItem", 602040);
+        camp.grandCampfireItem = sConfigMgr->GetOption<uint32>("Temucraft.Camping.GrandCampfireItem", 602041);
+        camp.sturdyCampfireObject = sConfigMgr->GetOption<uint32>("Temucraft.Camping.SturdyCampfireObject", 602060);
+        camp.grandCampfireObject = sConfigMgr->GetOption<uint32>("Temucraft.Camping.GrandCampfireObject", 602061);
+        camp.growerItem = sConfigMgr->GetOption<uint32>("Temucraft.Camping.GrowerItemFirst", 602042);
+        camp.growerObject = sConfigMgr->GetOption<uint32>("Temucraft.Camping.GrowerObjectFirst", 602062);
+        uint32 itemFirst = sConfigMgr->GetOption<uint32>("Temucraft.Camping.FeatureItemFirst", 601670);
+        uint32 objectFirst = sConfigMgr->GetOption<uint32>("Temucraft.Camping.FeatureObjectFirst", 601690);
+        uint32 spellFirst = sConfigMgr->GetOption<uint32>("Temucraft.Camping.FeatureSpellFirst", 95021);
+        for (uint32 i = 0; i < FEATURES.size(); ++i)
+        {
+            FEATURES[i].item = itemFirst + i;
+            FEATURES[i].object = objectFirst + i;
+            FEATURES[i].spell = i ? spellFirst + i - 1 : 0; // the tent has no spell
+        }
     }
 };
 

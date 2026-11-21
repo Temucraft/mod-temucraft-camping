@@ -31,3 +31,157 @@ Temucraft.Camping.FeatureDuration = 1800
 #        Default:     600
 
 Temucraft.Camping.GrowerTime = 600
+
+#
+#    Temucraft.Camping.SturdyCampfireCapacity
+#        Description: Camp features a Sturdy Campfire holds (never less than MaxFeatures).
+#        Default:     5
+
+Temucraft.Camping.SturdyCampfireCapacity = 5
+
+#
+#    Temucraft.Camping.GrandCampfireCapacity
+#        Description: Camp features a Grand Campfire holds (never less than MaxFeatures).
+#        Default:     10
+
+Temucraft.Camping.GrandCampfireCapacity = 10
+
+#
+#    Temucraft.Camping.RestSeconds
+#        Description: Seconds a player sits by the campfire before the camp benefits are given (and again each time after).
+#        Default:     60
+
+Temucraft.Camping.RestSeconds = 60
+
+#
+#    Temucraft.Camping.BenefitRange
+#        Description: Yards from the campfire that a player can sit and still get the benefits; also how near a second Vendor Bot is refused.
+#        Default:     8
+
+Temucraft.Camping.BenefitRange = 8
+
+#
+#    Temucraft.Camping.PlaceRange
+#        Description: Yards from a campfire a player must stand to set down a camp feature.
+#        Default:     5
+
+Temucraft.Camping.PlaceRange = 5
+
+#
+#    Temucraft.Camping.TentRestedPercent
+#        Description: Rested experience the Camp Tent tops up to, in percent of the experience for the next level.
+#        Default:     5
+
+Temucraft.Camping.TentRestedPercent = 5
+
+#
+#    Temucraft.Camping.TierBonusPercent
+#        Description: How much stronger each tier above the first is, in percent (Sturdy +50%, Masterwork +100%).
+#        Default:     50
+
+Temucraft.Camping.TierBonusPercent = 50
+
+#
+#    Temucraft.Camping.ScaleLevel
+#        Description: Player level at which the flat camp buffs give their listed values (they scale with level).
+#        Default:     60
+
+Temucraft.Camping.ScaleLevel = 60
+
+#
+#    Temucraft.Camping.MinLevelScale
+#        Description: Lowest scale for flat camp buffs at low levels (0.25 = a quarter).
+#        Default:     0.25
+
+Temucraft.Camping.MinLevelScale = 0.25
+
+#
+#    Temucraft.Camping.FeatureItemFirst
+#        Description: Item of the first camp feature (Camp Tent); the 10 features use this id and the next 9.
+#        Default:     601670
+
+Temucraft.Camping.FeatureItemFirst = 601670
+
+#
+#    Temucraft.Camping.FeatureObjectFirst
+#        Description: Game object of the first camp feature; the 10 features use this id and the next 9.
+#        Default:     601690
+
+Temucraft.Camping.FeatureObjectFirst = 601690
+
+#
+#    Temucraft.Camping.FeatureSpellFirst
+#        Description: Buff spell of the second camp feature (Sharpening Wheel); the 9 buffs use this id and the next 8.
+#        Default:     95021
+
+Temucraft.Camping.FeatureSpellFirst = 95021
+
+#
+#    Temucraft.Camping.VendorBotItem
+#        Description: Item that sets down the Vendor Bot.
+#        Default:     601680
+
+Temucraft.Camping.VendorBotItem = 601680
+
+#
+#    Temucraft.Camping.VendorBotCreature
+#        Description: Creature of the Vendor Bot.
+#        Default:     601699
+
+Temucraft.Camping.VendorBotCreature = 601699
+
+#
+#    Temucraft.Camping.SturdyFeatureItemFirst
+#        Description: Item of the first Sturdy camp feature (plus the feature number for the others).
+#        Default:     602020
+
+Temucraft.Camping.SturdyFeatureItemFirst = 602020
+
+#
+#    Temucraft.Camping.MasterworkFeatureItemFirst
+#        Description: Item of the first Masterwork camp feature (plus the feature number for the others).
+#        Default:     602030
+
+Temucraft.Camping.MasterworkFeatureItemFirst = 602030
+
+#
+#    Temucraft.Camping.SturdyCampfireItem
+#        Description: Item that builds a Sturdy Campfire.
+#        Default:     602040
+
+Temucraft.Camping.SturdyCampfireItem = 602040
+
+#
+#    Temucraft.Camping.GrandCampfireItem
+#        Description: Item that builds a Grand Campfire.
+#        Default:     602041
+
+Temucraft.Camping.GrandCampfireItem = 602041
+
+#
+#    Temucraft.Camping.SturdyCampfireObject
+#        Description: Game object of the Sturdy Campfire.
+#        Default:     602060
+
+Temucraft.Camping.SturdyCampfireObject = 602060
+
+#
+#    Temucraft.Camping.GrandCampfireObject
+#        Description: Game object of the Grand Campfire.
+#        Default:     602061
+
+Temucraft.Camping.GrandCampfireObject = 602061
+
+#
+#    Temucraft.Camping.GrowerItemFirst
+#        Description: Item of the first grower; the 6 growers (3 Herb Planters, 3 Ore Extractors) use this id and the next 5.
+#        Default:     602042
+
+Temucraft.Camping.GrowerItemFirst = 602042
+
+#
+#    Temucraft.Camping.GrowerObjectFirst
+#        Description: Game object of the first grower; the 6 growers use this id and the next 5.
+#        Default:     602062
+
+Temucraft.Camping.GrowerObjectFirst = 602062
