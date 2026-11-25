@@ -101,13 +101,16 @@ namespace
     } camp;
 
     std::mutex sLock;
-    std::unordered_map<ObjectGuid, uint8> sTier; // camp feature object -> tier (1-3), under sLock
+    // A camp feature's tier (1-3) is kept on the object itself (Object::CustomData): object guids repeat across maps,
+    // so a global map keyed by them showed one camp's tier on another and erased it when either was replaced. An
+    // object's data is only touched from its own map's thread and goes away with the object.
+    struct CampTier : DataMap::Base { uint8 tier = 1; };
+    constexpr char const* CAMP_TIER_KEY = "temucraft_camp_tier";
 
     uint8 TierOf(GameObject* go)
     {
-        std::lock_guard lock(sLock);
-        auto itr = sTier.find(go->GetGUID());
-        return itr == sTier.end() ? 1 : itr->second;
+        CampTier const* t = go->CustomData.Get<CampTier>(CAMP_TIER_KEY);
+        return t ? t->tier : 1;
     }
 
     uint32 Capacity(GameObject* fire)
@@ -337,10 +340,6 @@ public:
         }
         if (replaced)
         {
-            {
-                std::lock_guard lock(sLock);
-                sTier.erase(replaced->GetGUID());
-            }
             replaced->DespawnOrUnsummon();
             std::erase(present, replaced);
         }
@@ -371,10 +370,8 @@ public:
             return true;
         }
         if (tier > 1)
-        {
-            std::lock_guard lock(sLock);
-            sTier[placed->GetGUID()] = tier;
-        }
+            placed->CustomData.GetDefault<CampTier>(CAMP_TIER_KEY)->tier = tier;
+
         Tell(player, Acore::StringFormat("You set up a {} by the campfire. Sit nearby for a minute to feel it.",
             placed->GetGOInfo()->name));
         return true;
