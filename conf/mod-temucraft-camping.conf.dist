@@ -185,3 +185,11 @@ Temucraft.Camping.GrowerItemFirst = 602042
 #        Default:     602062
 
 Temucraft.Camping.GrowerObjectFirst = 602062
+
+#
+#    Temucraft.Camping.RestingAura
+#        Description: The "Resting" buff shown while resting at a camp (sitting by a fire that has a camp feature).
+#                     A dummy aura; the client has the same row in patch-T (tools/resting_spell.py). 0 = none.
+#        Default:     95019
+
+Temucraft.Camping.RestingAura = 95019

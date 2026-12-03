@@ -18,6 +18,9 @@
  *   Vendor Bot        a vendor that buys anything and repairs, for the feature's time (one per campfire, not counted
  *                     against the feature limit)
  *
+ * While you rest at a camp (sitting by a fire that has a camp feature) you see a "Resting" buff (Temucraft.Camping.RestingAura,
+ * spell 95019, a dummy aura; the client has the same row in patch-T, see tools/resting_spell.py).
+ *
  * Tiers: every camp item also comes as Sturdy (602020-602029, skill 140, 50% stronger) and Masterwork
  * (602030-602039, skill 300, twice as strong); a stronger one replaces a weaker one of the same kind at the fire.
  * Campfires: a Sturdy Campfire (602040, Cooking 140) holds 5 camp features, a Grand Campfire (602041, Cooking 300) 10;
@@ -98,6 +101,7 @@ namespace
         uint32 grandCampfireObject = 602061;
         uint32 growerItem = 602042;
         uint32 growerObject = 602062;
+        uint32 restingAura = 95019;   // shown while resting at a camp (0 = none)
     } camp;
 
     std::mutex sLock;
@@ -409,9 +413,19 @@ public:
         GameObject* fire = player->IsSitState() && !player->IsInCombat() ? NearbyCampfire(player, camp.benefitRange) : nullptr;
         if (!fire || FeaturesAt(fire, camp.benefitRange).empty())
         {
+            if (camp.restingAura && player->HasAura(camp.restingAura))
+                player->RemoveAurasDueToSpell(camp.restingAura);
             std::lock_guard lock(sLock);
             sResting[player->GetGUID()].second = 0;
             return;
+        }
+        // the visible "Resting" buff (30 sec, renewed at each 5 sec check)
+        if (camp.restingAura && sSpellMgr->GetSpellInfo(camp.restingAura))
+        {
+            if (Aura* resting = player->GetAura(camp.restingAura))
+                resting->RefreshDuration();
+            else
+                player->AddAura(camp.restingAura, player);
         }
         rested += 5000;
         if (rested >= camp.restMs)
@@ -454,6 +468,7 @@ public:
         camp.grandCampfireObject = sConfigMgr->GetOption<uint32>("Temucraft.Camping.GrandCampfireObject", 602061);
         camp.growerItem = sConfigMgr->GetOption<uint32>("Temucraft.Camping.GrowerItemFirst", 602042);
         camp.growerObject = sConfigMgr->GetOption<uint32>("Temucraft.Camping.GrowerObjectFirst", 602062);
+        camp.restingAura = sConfigMgr->GetOption<uint32>("Temucraft.Camping.RestingAura", 95019);
         uint32 itemFirst = sConfigMgr->GetOption<uint32>("Temucraft.Camping.FeatureItemFirst", 601670);
         uint32 objectFirst = sConfigMgr->GetOption<uint32>("Temucraft.Camping.FeatureObjectFirst", 601690);
         uint32 spellFirst = sConfigMgr->GetOption<uint32>("Temucraft.Camping.FeatureSpellFirst", 95021);
